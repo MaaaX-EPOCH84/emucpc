@@ -91,6 +91,33 @@ enum class Variant : std::uint8_t {
     st,
 };
 
+// ScreenShot Management (SSM v1.2, Longshot): the emulated program asks the
+// emulator for an action with two neutral ED instructions, ED LL ED HH, four
+// consecutive bytes, code = HH * 256 + LL. Neutral bytes: 00-3F, 7F-9F,
+// A4-A7, AC-AF, B4-B7, BC-BF, C0-FF (the list of the standard stops at FD,
+// but it counts 177 values and its reserved codes FFFE and FFFF use FE and
+// FF); ED 77, neutral on the chip too, is left out as in the standard. A
+// recognised code starts the matching afresh: ED 01 ED 02 ED 03 ED 04 gives
+// 0201 then 0403. The CPU does not interpret the codes.
+//
+// A bus that has ssm(code, tick) receives each code, with the tick of the
+// end of ED HH (right after HH is read); the other buses compile no
+// detection at all. Detection changes neither the cycles nor their length.
+template <class B>
+concept SsmListener = requires(B& b, std::uint16_t code, Tick t) { b.ssm(code, t); };
+
+// When ED HH completes a code.
+//   strict   ED HH starts at the address after ED LL and at the tick where
+//            ED LL ended: nothing ran in between, not even an interrupt
+//            (the text of the standard: any other opcode in between breaks
+//            the sequence)
+//   address  ED HH starts at the address after ED LL, whatever ran in
+//            between, interrupt routines included (as Sugarbox does)
+enum class SsmMatch : std::uint8_t {
+    strict,
+    address,
+};
+
 // What the CPU needs from the machine. Every call is resolved at compile
 // time (no virtual function): step() is instantiated for each bus type.
 template <class B>
@@ -127,6 +154,11 @@ public:
     bool nmi_latched = false;  // an NMI edge seen and not served yet
     Tick now;              // start of the next machine cycle
     Variant variant = Variant::zilog;  // the chip: kept by reset()
+    SsmMatch ssm_match = SsmMatch::strict;  // kept by reset()
+    bool ssm_armed = false;     // a neutral ED LL ran, ED HH may follow
+    std::uint8_t ssm_low = 0;   // its LL
+    std::uint16_t ssm_next = 0;  // the address after it
+    Tick ssm_end;               // the tick where it ended
 
     [[nodiscard]] constexpr std::uint16_t af() const noexcept { return pair(a, f); }
     [[nodiscard]] constexpr std::uint16_t bc() const noexcept { return pair(b, c); }
@@ -141,8 +173,9 @@ public:
     constexpr void set_ix(std::uint16_t v) noexcept { split(v, ixh, ixl); }
     constexpr void set_iy(std::uint16_t v) noexcept { split(v, iyh, iyl); }
 
-    // RESET: PC, I, R, IM and the interrupt flip-flops cleared, HALT left;
-    // the other registers, and the variant, keep their value.
+    // RESET: PC, I, R, IM and the interrupt flip-flops cleared, HALT left,
+    // a pending SSM half forgotten; the other registers, the variant and
+    // the SSM matching keep their value.
     constexpr void reset() noexcept {
         pc = 0;
         i = 0;
@@ -155,6 +188,7 @@ public:
         q = 0;
         int_sampled = false;
         nmi_latched = false;
+        ssm_armed = false;
     }
 
     // Executes one instruction, or one interrupt response, or one M1 cycle

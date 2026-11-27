@@ -34,11 +34,13 @@
 // interrupt is taken right after LD A,I or LD A,R, OUT (C),0, the copy of
 // the result into a register by DDCB/FDCB, SLL, mirrors of the ED opcodes.
 // Cpu::variant changes only X and Y after SCF and CCF (see Variant).
+// SSM codes (ED LL ED HH) go to a bus that listens (see SsmListener).
 #pragma once
 
 #include <array>
 #include <concepts>
 #include <cstdint>
+#include <type_traits>
 
 #include <emucpc/z80/cpu.hpp>
 
@@ -95,7 +97,11 @@ enum class Index : std::uint8_t { hl, ix, iy };
 template <Bus B>
 class Executor {
 public:
-    Executor(Cpu& cpu, B& bus) noexcept : c_(cpu), bus_(bus) {}
+    Executor(Cpu& cpu, B& bus) noexcept : c_(cpu), bus_(bus) {
+        if constexpr (SsmListener<B>) {
+            start_ = cpu.now;
+        }
+    }
 
     void step() noexcept {
         const bool after_ei = c_.ei_just;
@@ -123,6 +129,9 @@ public:
 private:
     Cpu& c_;
     B& bus_;
+    struct NoTick {};
+    // Start of this step, kept only for a bus that listens to SSM codes.
+    [[no_unique_address]] std::conditional_t<SsmListener<B>, Tick, NoTick> start_{};
     bool flags_written_ = false;
     bool ld_air_ = false;
 
@@ -1075,11 +1084,14 @@ private:
         if (x == 2) {
             if (z <= 3 && y >= 4) {
                 block(y, z);
+            } else {
+                ssm_half(op);  // NOP of 8 T states
             }
             return;
         }
         if (x != 1) {
-            return;  // ED 00-3F and C0-FF: NOP of 8 T states
+            ssm_half(op);  // ED 00-3F and C0-FF: NOP of 8 T states
+            return;
         }
         switch (z) {
         case 0: {  // IN r,(C); IN (C) for y = 6
@@ -1173,8 +1185,33 @@ private:
             set_f((c_.f & CF) | sz53p(c_.a));
             break;
         }
-        default:
+        case 7:
+            ssm_half(0x7F);  // ED 7F: NOP of 8 T states
             break;
+        default:  // ED 77: NOP of 8 T states, not an SSM byte
+            break;
+        }
+    }
+
+    // A neutral ED xx has run (its two M1 cycles are over): the first or the
+    // second half of an SSM code (see SsmListener). Nothing is compiled for
+    // a bus that does not listen.
+    void ssm_half(std::uint8_t op) noexcept {
+        if constexpr (SsmListener<B>) {
+            const std::uint16_t here = u16(c_.pc - 2U);
+            const bool follows = c_.ssm_armed && here == c_.ssm_next &&
+                                 (c_.ssm_match == SsmMatch::address || start_ == c_.ssm_end);
+            if (follows) {
+                c_.ssm_armed = false;
+                bus_.ssm(u16((unsigned{op} << 8) | c_.ssm_low), c_.now);
+            } else {
+                c_.ssm_armed = true;
+                c_.ssm_low = op;
+                c_.ssm_next = c_.pc;
+                c_.ssm_end = c_.now;
+            }
+        } else {
+            static_cast<void>(op);
         }
     }
 
