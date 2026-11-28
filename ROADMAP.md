@@ -1,6 +1,23 @@
+<!--
+================================================================
+    ______                 __________  ______
+   / ____/___ ___  __  __/ ____/ __ \/ ____/
+  / __/ / __ `__ \/ / / / /   / /_/ / /
+ / /___/ / / / / / /_/ / /___/ ____/ /___
+/_____/_/ /_/ /_/\__,_/\____/_/    \____/
+
+EmuCPC — Amstrad CPC, CPC Plus and GX4000, down to the 1/16 µs
+================================================================
+Author: Maxime MARCONATO (MaaaX^^, aka EPOCH84)
+================================================================
+License: GNU General Public License v3.0 or later — see LICENSE.
+SPDX-License-Identifier: GPL-3.0-or-later
+================================================================
+-->
+
 # Feuille de route — EmuCPC
 
-Réécriture de zéro en C++20, d'après `docs/architecture_proposition.md`
+Réécriture de zéro en C++20, d'après `docs/architecture.md`
 (validée par MaaaX le 2026-11-21). Plan validé le 2026-11-21 : une étape par
 jalon du § 8 de la proposition, peu de points par étape, détaillés à
 l'arrivée sur l'étape. Le plan de l'archive (EmuCPC sur CPCEC) est dans
@@ -8,7 +25,7 @@ l'arrivée sur l'étape. Le plan de l'archive (EmuCPC sur CPCEC) est dans
 
 Statut : ⬜ à faire · 🔶 en cours · ✅ fait · ❌ annulé
 
-Curseur : P9
+Curseur : P10
 
 | # | id | Étape | Contenu | État |
 |---|---|---|---|---|
@@ -25,7 +42,7 @@ Curseur : P9
 | 11 | E11 | États et socket | Instantanés, points d'arrêt, protocole, façade ACE | ⬜ |
 | 12 | E12 | Mode développeur | Dear ImGui sur SDL3, OpenGL 3.3 sous Wine, débogueur, hexa, supports, profileur, code | ⬜ |
 | 13 | E13 | Mode mixte et MCP | Agent dans la session ouverte, `emucpc-mcp` | ⬜ |
-| 14 | E14 | Conception visuelle | Mode joueur soigné, shaders (à côté, après E12) | ⬜ |
+| 14 | E14 | Conception visuelle | Habillage amélioré et thèmes, écran tube par shaders (à côté, après E12) | ⬜ |
 | 15 | E15 | Assembleur | Assembleur et désassembleur, mêmes octets que rasm | ⬜ |
 | 16 | E16 | Justesse sur la machine | Campagne des questions Q par la M4, le DHO804, le Hantek | ⬜ |
 | 17 | E17 | Création | Éditeur graphique, tracker, extensions | ⬜ |
@@ -73,7 +90,10 @@ Curseur : P9
     - Fait le 2026-11-27. Décidé (MaaaX, 2026-11-27, questions posées une par une) : octets LL/HH = 00-3F, 7F-9F, A4-A7, AC-AF, B4-B7, BC-BF, C0-FF (177 valeurs : le standard écrit C0-FD mais compte 177 et ses codes réservés #FFFE/#FFFF emploient FE/FF), `ED 77` refusé comme la liste ; pas de chevauchement (`ED 01 ED 02 ED 03 ED 04` → 0201, 0403) ; `SsmMatch::strict` par défaut (une interruption entre les moitiés annule : `ED HH` doit être à l'adresse qui suit `ED LL` et commencer au tick où il a fini), `SsmMatch::address` en option (comme Sugarbox), défaut définitif selon la réponse de Longshot sur AMSpiriT ; rappel facultatif `bus.ssm(code, tick)` (concept `SsmListener`, détection compilée seulement pour un bus qui écoute), tick = fin de `ED HH` ; le cœur n'interprète aucun code (#0000, #FFxx : E8). Début du pas gardé dans un membre conditionnel `[[no_unique_address]]` de l'`Executor`.
     - Écarté : chevauchement des suites (aucun émulateur lu ne le fait) ; reconnaissance par l'adresse seule par défaut (contredit le texte du standard) ; liste littérale C0-FD (#FFFE et #FFFF impossibles) ; `ED 77` accepté (absent de la liste) ; méthode `ssm` obligatoire dans le concept `Bus` (tous les bus de test à toucher) ; code en attente lu par la machine après chaque `step()` (une lecture par instruction) ; compteur d'instructions pour la consécution (une écriture par instruction) ; `Tick` simple dans l'`Executor` (décalait ses champs : code de `FlatBus` changé).
     - Atteste : `tests/z80_ssm_test.cpp`, 6 cas (exemple du standard, chevauchement, 177 octets en LL et en HH, `ED 77` refusé, préfixes DD/FD avant et entre, interruption IM 1 entre les moitiés en strict et en address, cycles identiques avec et sans écoute, `reset()`) ; 30 cas doctest, 785 assertions ; six défauts plantés attrapés (sans contrôle du tick, sans contrôle d'adresse, chevauchement, `ED 77` accepté, `ED 7F` refusé, tick du début) ; code machine de `step<FlatBus>` identique à l'instruction près à celui de `002d985` en `-O2` et `-O3` (objdump) ; CI locale verte (74 s) ; SingleStepTests entier et les 19 tests z80test verts (34,6 s). Non éprouvé : Shaker lui-même (E8).
-2.6 ⬜ [P10] Nettoyage et publication de `docs/` — décidé au P4 (réponse A) : renvois aux notes privées réécrits en sources publiques ou retirés, chemins du poste enlevés, puis `architecture_proposition.md` et `sources_emulateurs.md` publiés
+2.6 ✅ [P10] Nettoyage et publication de `docs/` — décidé au P4 (réponse A) : renvois aux notes privées réécrits en sources publiques ou retirés, chemins du poste enlevés, puis `architecture_proposition.md` et `sources_emulateurs.md` publiés
+    - Fait le 2026-11-28. Décidé (MaaaX, 2026-11-28, questions posées une par une) : documentation pour les développeurs en anglais seul, documentation pour les utilisateurs traduite (français, espagnol, allemand, italien) par le point qui la touche ; Compendium cité par page de l'édition française, sans reprendre le résumé privé ; lectures remplacées par la source amont (dépôt, fichier, fonction, commit) ; documents écrits comme par MaaaX, marque `*(decision, MaaaX, AAAA-MM-JJ)*`, date ISO, ni citations ni mention d'assistant ou de session ; mesures gardées à son nom sans le projet de la démo, numéros de série gardés, ni achats ni prix ni vendeurs ; adresses publiques vérifiées page ouverte ; en-tête du projet aussi sur les `.md` (commentaire HTML) ; README avec « Why EmuCPC? » (Roudoudou, plusieurs IA) et quatre traductions. Fichiers renommés `docs/architecture.md` et `docs/emulator_sources.md` ; originaux français rangés dans `docs/lectures/` (privé). Relecture par MaaaX en anglais, morceau par morceau, qui a ajouté en cours de route : interface en trois réglages (mode, habillage, écran), tracker éditeur avec mode lecture, visionneuses graphiques et musicale, idées d'ImHex pour l'éditeur hexadécimal, cartes son d'extension (M14), processeur du poste (i7-6700HQ), langues (F19).
+    - Écarté : version française préalable (envisagée puis retirée par MaaaX) ; traduction de la documentation pour les développeurs ; publication des lectures ; citer les pages de l'édition anglaise (décalage d'une page au plus, mesuré, dit dans la table des sigles) ; adresses non ouvertes (cpctech cité par l'Internet Archive, CPCWiki par `oldwiki.cpcwiki.eu`).
+    - Atteste : aucun sigle privé, chemin du poste, « démo », « assistant », adresse électronique ni mot français dans `docs/architecture.md` (2 4xx lignes) et `docs/emulator_sources.md` (recherches relancées après assemblage) ; « MaaaX » seulement dans les marques et le nom du dépôt ; tableaux réguliers (contrôle par script) ; en-tête rendu invisible (Python-Markdown) ; `ci/check_headers.sh` étendu aux `.md`, trois cas ajoutés à `tests/ci/check_headers_test.sh` ; CI locale verte (29 s) avant les dernières retouches de texte.
 2.7 ⬜ [P11] Outillage de CI — construction clang dans `ci/run.sh` (elle a trouvé `__cxa_begin_catch` dans le cœur au P4) ; clé de cache de SingleStepTests par système (`runner.os`) dans le workflow
 
 ## Étape 3 — Phases et vitesse  [E3]

@@ -19,7 +19,9 @@
 # The header below is its only definition.
 #
 # Files: C and C++ (*.c *.cpp *.h *.hpp, comment "//"), CMake (CMakeLists.txt,
-# *.cmake), shell (*.sh), Python (*.py), YAML (*.yml *.yaml) (comment "#");
+# *.cmake), shell (*.sh), Python (*.py), YAML (*.yml *.yaml) (comment "#"),
+# Markdown (*.md, the bare lines inside one HTML comment, "<!--" and "-->"
+# on lines of their own, so that the rendered page does not show it);
 # never third_party/. In a Git work tree, the tracked and the untracked but
 # not ignored files; elsewhere (the fixtures of tests/ci), every file found.
 #
@@ -61,9 +63,14 @@ fi
 [[ $# -eq 1 ]] || usage
 root=$(cd "$1" && pwd)
 
-# render <comment>: the header with that comment marker, one line each.
+# render <comment>: the header with that comment marker, one line each;
+# for "md", the bare lines between "<!--" and "-->".
 render() {
     local line
+    if [[ $1 == md ]]; then
+        printf '%s\n' '<!--' "${header[@]}" '-->'
+        return
+    fi
     for line in "${header[@]}"; do
         if [[ -z $line ]]; then
             printf '%s\n' "$1"
@@ -76,6 +83,7 @@ render() {
 comment_of() {
     case $1 in
     *.c | *.cpp | *.h | *.hpp) echo '//' ;;
+    *.md) echo md ;;
     *) echo '#' ;;
     esac
 }
@@ -91,7 +99,7 @@ list_files() {
 is_ours() {
     [[ $1 != third_party/* ]] || return 1
     case $1 in
-    *.c | *.cpp | *.h | *.hpp | *.cmake | *.sh | *.py | *.yml | *.yaml | CMakeLists.txt | */CMakeLists.txt) return 0 ;;
+    *.c | *.cpp | *.h | *.hpp | *.cmake | *.sh | *.py | *.yml | *.yaml | *.md | CMakeLists.txt | */CMakeLists.txt) return 0 ;;
     *) return 1 ;;
     esac
 }
@@ -104,21 +112,28 @@ while IFS= read -r -d '' file; do
     path=$root/$file
     [[ -f $path ]] || continue  # deleted but still in the index
     checked=$((checked + 1))
-    expected=$(render "$(comment_of "$file")")
+    comment=$(comment_of "$file")
+    expected=$(render "$comment")
     skip=0
     if [[ $(sed -n '1{s/^\(..\).*/\1/p;q}' "$path") == '#!' ]]; then
         skip=1
     fi
     count=${#header[@]}
+    # Lines that tell a header from none: the first line of the header, and
+    # in Markdown the "<!--" before it (a page may open on another comment).
+    marker=1
+    if [[ $comment == md ]]; then
+        count=$((count + 2))
+        marker=2
+    fi
     # sed, not head in a pipe: under pipefail, SIGPIPE would stop the script.
     actual=$(sed -n "$((skip + 1)),$((skip + count))p" "$path")
     after=$(sed -n "$((skip + count + 1))p" "$path")
     if [[ $actual == "$expected" && -z $after ]]; then
         continue
     fi
-    first_marker="$(comment_of "$file") ${header[0]}"
     has_header=0
-    if [[ $(sed -n "$((skip + 1))p" "$path") == "$first_marker" ]]; then
+    if [[ $(sed -n "$((skip + 1)),$((skip + marker))p" "$path") == "$(sed -n "1,${marker}p" <<<"$expected")" ]]; then
         has_header=1
     fi
     if ((fix == 1 && has_header == 0)); then

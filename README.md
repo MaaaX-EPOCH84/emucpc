@@ -1,4 +1,24 @@
+<!--
+================================================================
+    ______                 __________  ______
+   / ____/___ ___  __  __/ ____/ __ \/ ____/
+  / __/ / __ `__ \/ / / / /   / /_/ / /
+ / /___/ / / / / / /_/ / /___/ ____/ /___
+/_____/_/ /_/ /_/\__,_/\____/_/    \____/
+
+EmuCPC — Amstrad CPC, CPC Plus and GX4000, down to the 1/16 µs
+================================================================
+Author: Maxime MARCONATO (MaaaX^^, aka EPOCH84)
+================================================================
+License: GNU General Public License v3.0 or later — see LICENSE.
+SPDX-License-Identifier: GPL-3.0-or-later
+================================================================
+-->
+
 # EmuCPC
+
+**English** · [Français](README.fr.md) · [Español](README.es.md) ·
+[Deutsch](README.de.md) · [Italiano](README.it.md)
 
 An emulator of the Amstrad CPC range, both generations: CPC 464, 664 and
 6128, then CPC 464 Plus, 6128 Plus and GX4000.
@@ -12,6 +32,25 @@ It aims at the behaviour of the real hardware, down to the master clock
   what the machine does.
 
 **Status: early development.** Nothing is usable yet.
+
+## Why EmuCPC?
+
+EmuCPC began as a handful of patches on top of CPCEC, to turn it into a
+measuring instrument. Then Roudoudou (author of RASM and of the ACE-DL port)
+had a look, told me what he thought of the idea, and pointed me to
+better-structured emulators. A few days later I had thrown everything away
+and started again from scratch, down to the 1/16 µs.
+
+So if EmuCPC takes years of my life, it is entirely his fault ^^
+Fortunately, I have been working with several AIs all along, which should
+spare me a good few of those years.
+
+## Documentation
+
+- [`docs/architecture.md`](docs/architecture.md): the architecture, the
+  decisions behind it and the test strategy (for developers).
+- [`docs/emulator_sources.md`](docs/emulator_sources.md): the emulators,
+  documents and test suites EmuCPC is checked against.
 
 ## Building
 

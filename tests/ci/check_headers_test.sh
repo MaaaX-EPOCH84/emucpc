@@ -15,9 +15,10 @@
 # ================================================================
 
 # Proves that ci/check_headers.sh refuses a missing or altered header,
-# accepts the right one (with or without a "#!" line), ignores third_party/,
-# and that --fix inserts the header where there is none, leaves an altered
-# one to be reported, and keeps the mode of the file.
+# accepts the right one (with or without a "#!" line, in Markdown inside an
+# HTML comment), ignores third_party/, and that --fix inserts the header
+# where there is none (in Markdown too, before a page's own comment), leaves
+# an altered one to be reported, and keeps the mode of the file.
 #
 # Usage: tests/ci/check_headers_test.sh <check_headers.sh>
 set -euo pipefail
@@ -31,12 +32,14 @@ trap 'rm -rf "$work"' EXIT
 # checked on the real tree by the test check_headers.
 sed -n '2,15p' "$check" >"$work/hash_header"
 sed 's|^#|//|' "$work/hash_header" >"$work/slash_header"
+{ echo '<!--'; sed 's|^# \{0,1\}||' "$work/hash_header"; echo '-->'; } >"$work/md_header"
 
 good=$work/good
 mkdir -p "$good/src" "$good/third_party"
 { echo '#!/usr/bin/env bash'; cat "$work/hash_header"; echo; echo 'echo ok'; } >"$good/run.sh"
 { cat "$work/slash_header"; echo; echo 'int f();'; } >"$good/src/f.cpp"
 { cat "$work/hash_header"; echo; echo 'project(x)'; } >"$good/CMakeLists.txt"
+{ cat "$work/md_header"; echo; echo '# Title'; } >"$good/README.md"
 echo 'no header in third_party' >"$good/third_party/x.cpp"
 chmod +x "$good/run.sh"
 
@@ -54,11 +57,19 @@ expect() {
     echo "ok   $name"
 }
 
-expect good 0 "3 file(s) checked" "$good"
+expect good 0 "4 file(s) checked" "$good"
 
 cp -r "$good" "$work/missing"
 echo 'int g();' >"$work/missing/src/g.hpp"
 expect missing 1 "src/g.hpp: no header" "$work/missing"
+
+cp -r "$good" "$work/missing_md"
+printf '%s\n' '<!-- a comment of the page -->' '' '# Notes' >"$work/missing_md/notes.md"
+expect missing-md 1 "notes.md: no header" "$work/missing_md"
+
+cp -r "$good" "$work/altered_md"
+sed -i 's|^SPDX-License-Identifier: GPL-3.0-or-later$|SPDX-License-Identifier: MIT|' "$work/altered_md/README.md"
+expect altered-md 1 "README.md: header altered" "$work/altered_md"
 
 cp -r "$good" "$work/altered"
 sed -i 's|MaaaX^^|MaaaX|' "$work/altered/src/f.cpp"
@@ -69,10 +80,15 @@ cp -r "$good" "$work/no_blank"
 expect no-blank-line 1 "src/f.cpp: header altered" "$work/no_blank"
 
 cp -r "$work/missing" "$work/fix"
+cp "$work/missing_md/notes.md" "$work/fix/notes.md"
 cp "$work/altered/src/f.cpp" "$work/fix/src/f.cpp"
 expect fix-keeps-altered 1 "src/f.cpp: header altered" --fix "$work/fix"
 cp "$good/src/f.cpp" "$work/fix/src/f.cpp"
-expect fix-inserted 0 "4 file(s) checked" "$work/fix"
+expect fix-inserted 0 "6 file(s) checked" "$work/fix"
+if ! cmp -s "$work/fix/notes.md" <(cat "$work/md_header"; echo; cat "$work/missing_md/notes.md"); then
+    echo "FAIL fix-md: notes.md is not header, empty line, then the page"
+    failures=$((failures + 1))
+fi
 if [[ ! -x $work/fix/run.sh ]]; then
     echo "FAIL fix-mode: run.sh lost its mode"
     failures=$((failures + 1))
