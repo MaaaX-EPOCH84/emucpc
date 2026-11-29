@@ -96,11 +96,18 @@ inizializzata dall'ambiente); in sua assenza questi test vengono saltati. È
 verificato anche con [z80test](https://github.com/raxoft/z80test) 1.2a di
 Patrik Rak, i cui programmi sono in `third_party/z80test/`, eseguiti da
 `emucpc-z80test` su un'imitazione di Spectrum 48K, per le varianti Zilog,
-NEC e ST.
+NEC e ST. Il gate array 40010 di riferimento è confrontato tick per tick
+con l'HDL del core Amstrad di [MiSTer](https://github.com/MiSTer-devel/Amstrad_MiSTer)
+(`rtl/GA40010`), simulato da [Icarus Verilog](https://github.com/steveicarus/iverilog); questo HDL non è
+in questo repository e viene cercato in `EMUCPC_GA_HDL_DIR` (variabile
+della cache di CMake); senza di esso o senza `iverilog`, questi test
+vengono saltati.
 
 ```sh
-ctest --preset linux-release -L fast    # 10 first SingleStepTests cases of each file, z80full, z80ccfscr
-ctest --preset linux-release -L full    # all 1 604 000 cases, bus activity included; every z80test program
+ctest --preset linux-release -L fast    # 10 first SingleStepTests cases of each file, z80full, z80ccfscr,
+                                        # 100 000 ticks of the gate array against its HDL
+ctest --preset linux-release -L full    # all 1 604 000 cases, bus activity included; every z80test program;
+                                        # 4 x 2 000 000 ticks of the gate array against its HDL
 ```
 
 Questo repository non contiene alcuna ROM.

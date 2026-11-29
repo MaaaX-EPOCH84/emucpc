@@ -300,7 +300,8 @@ apps/
   emucpc-asm   standalone assembler
   emucpc-dasm  standalone disassembler
   emucpc-mcp   MCP ↔ socket adapter: separate Python program, outside the CMake build (§ 6.5)
-devtools/          emucpc-bench (speed, § 3.11), emucpc-ssts (SingleStepTests, § 5.1), solver of the
+devtools/          emucpc-bench (speed, § 3.11), emucpc-ssts (SingleStepTests, § 5.1), emucpc-z80test
+                   (§ 5.1), emucpc-ga-hdl (reference 40010 against its HDL, § 3.2), solver of the
                    audio resistor network (§ 3.8), DHO804 → raw, Hantek merging (§ 5.7)
 tests/             doctest per library; benches declared to ctest, labels fast, full, local, hw
 ci/                run.sh, install-hook.sh, deps.sh, check_core.sh, check_third_party.sh,
@@ -694,6 +695,38 @@ Two reservations, which set the calibration rule:
   (measured on real machines) settles the one-tick differences; the real
   machine settles what the Compendium does not say. Each calibration is a
   named test, with its page.
+
+**The reference as written** (`emucpc::chips::ga::Reference`, `libs/chips`):
+one call per tick, the pins as levels, the asynchronous flip-flops of the
+HDL (ripple counters, latches clocked by another signal) rippling inside
+the tick. `devtools/emucpc-ga-hdl` compares it tick by tick with the
+asynchronous variant of that HDL (`syncgen.v`, `casgen.v`, close to the
+schematic) simulated by Icarus Verilog 12, on the pins, the three counters
+of the sync generator and the state of the video block: the same levels on
+8 seeds of 2,000,000 ticks [observed, 2026-11-29]. The 32 hardware colours
+give the gun levels of the measured RGB values of chips [chips
+`chips/am40010.h` (`_am40010_cpc_colors`)]. What the comparison taught:
+
+- Under `VERILATOR`, MiSTer's asynchronous video block takes the blanking
+  and the end of `HSYNC_O` from the resynchronised sync generator, which
+  lags the asynchronous one by a tick at times; the test bench feeds it
+  from the asynchronous one, as the schematic has a single generator
+  [MiSTer `rtl/GA40010/ga40010.sv`].
+- Two asynchronous inputs that change in the same tick have no defined
+  order (RESET and HSYNC on the line counter; M1 and IORQ, or several data
+  bits, during k8, when the registers are latched and the interrupt
+  counter reset is a combinational AND of D7, D6 and D4): the simulator
+  picks one, the silicon its gate delays. The stimulus avoids them. The
+  Z80 pins change at the start of odd phases only, its clock rising at the
+  end of k0, k4, k8, k12: M1 and IORQ never move in k8 [deduced].
+- u204 can move several bits of S in one edge (RESET with M1, IORQ and RD
+  together, or an invalid state); the HDL writes each bit in a statement of
+  its own, so READY and the CAS latch see the intermediate states, which the
+  model does not. No Z80 drives that combination (an acknowledge has no RD,
+  a fetch no IORQ): the stimulus avoids it, and a doctest checks the jump.
+- At power-on the line counter is at 0, as just after a VSYNC: VSYNC_O
+  comes after two HSYNCs, 26 lines are blanked, and the interrupt counter
+  is cleared [observed in the model and the HDL].
 
 The CRTC has no reference HDL for its five types (MiSTer: types 0 and 1,
 behavioural [MiSTer `rtl/UM6845R.v`]; CLK: a type 0 modelled on hoglet's

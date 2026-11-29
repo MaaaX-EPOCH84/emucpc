@@ -25,13 +25,13 @@ l'arrivée sur l'étape. Le plan de l'archive (EmuCPC sur CPCEC) est dans
 
 Statut : ⬜ à faire · 🔶 en cours · ✅ fait · ❌ annulé
 
-Curseur : P11
+Curseur : P12
 
 | # | id | Étape | Contenu | État |
 |---|---|---|---|---|
 | 1 | E1 | Squelette et Z80 | Dépôt public, CMake, CI, Z80 exact contre SingleStepTests | ✅ |
 | 2 | E2 | Z80 au tick | Cycles machine au 1/16 µs, z80test, SSM, variantes NEC et ST | ✅ |
-| 3 | E3 | Phases et vitesse | Gate array 40010 de référence, modèle rapide, banc ≥ 800 M ticks/s | ⬜ |
+| 3 | E3 | Phases et vitesse | Gate array 40010 de référence, modèle rapide, banc ≥ 800 M ticks/s | 🔶 |
 | 4 | E4 | Banc de la vraie machine | M4, identification, cartouche système, capture RVB, Hantek (dès la M4) | ⬜ |
 | 5 | E5 | Machine 6128 et lot | Mémoire, ROM, PPI, clavier, CRTC, rendu, langage, BASIC | ⬜ |
 | 6 | E6 | Parité du lot | Trace au tick, dump, state, sheet, stats, différentiel avec l'archive | ⬜ |
@@ -100,6 +100,20 @@ Curseur : P11
     - Atteste : clang 18.1.3, 16 tests verts, 27 s à froid ; clang-tidy sans remarque, même durée sur les deux bases (22-26 s) ; CI locale verte, 16 étapes, 150 s après reconstruction, 47-64 s sans changement ; défaut planté (appel opaque par pointeur `volatile` dans une fonction `noexcept` de `libs/z80`) : `__cxa_begin_catch` sous clang, rien sous GCC, hook `pre-commit` en échec à `clang-test` sur `check_core` avec `linux-test` vert.
 
 ## Étape 3 — Phases et vitesse  [E3]
+
+Détaillée le 2026-11-29 (`_plan E3`, validé tel quel par MaaaX). Jalon M2 de `docs/architecture.md` (§ 3.2, § 3.3, § 3.4, § 3.11, § 8) ; hors étape : 40007/40008 et autres CRTC (E9), ROM et clavier (E5), Plus (E7).
+
+3.1 ✅ [P12] Gate array 40010 de référence au tick — `libs/chips` : séquenceur k0-k15, CCLK, fenêtre READY (WAIT échantillonné fin k6), verrou des registres en k8 (stylo, couleur, mode, ROM, remise à zéro de R52), chargements du registre à décalage (k7, k15), octets vidéo (fin k13, début k3), sortie RVB par tick, hdelay/hcnt/intcnt (HSYNC_O, VSYNC_O, INT) ; doctest phase par phase contre le tableau du § 3.2 (MiSTer, AMSGateArray) ; crédit du Compendium sous l'en-tête
+    - Fait le 2026-11-29. Décidé (MaaaX, questions posées une par une) : référence au niveau des broches, `step(Inputs) → Outputs` une fois par tick, état = bascules du HDL sous nos noms, bascules asynchrones résolues par passes dans le tick ; valeurs datées du § 2.3 laissées à la carte (P14) et au modèle rapide (P17) ; contrôle croisé contre la variante asynchrone du HDL de MiSTer (`syncgen.v`, `casgen.v`) simulée par Icarus Verilog 12, HDL hors du dépôt, tests `local`, code 77 sans HDL ni simulateur (et en compilation croisée). Livré : `libs/chips` (`ga::Reference`), `tests/ga_test.cpp`, `devtools/emucpc-ga-hdl` (`main.cpp`, `ga40010_tb.v`), `ci/check_headers.sh` étendu aux `.v`, README et traductions, `docs/architecture.md` § 2.1 et § 3.2.
+    - Écarté : référence nourrie de valeurs datées ; Verilator (par cycles, variante `ifdef VERILATOR`) ; pas de simulation du HDL ; stimulus à calage aléatoire du Z80, à fronts simultanés sur entrées asynchrones, à bus de données changeant en k8 avec IORQ bas, à RESET + M1 + IORQ + RD (aléas sans ordre défini, ou impossibles sur la machine) ; modéliser les états intermédiaires de S que le HDL laisse voir à READY et au verrou CAS lors d'un saut de `u204`.
+    - Atteste : 8 graines × 2 000 000 ticks identiques au HDL (broches, compteurs `hcnt`/`intcnt`/`hdelay`, mode décodé, octet vidéo, registre à décalage, couleur), couverture relevée (INT, acquittements, VSYNC_O, CAS du Z80, quatre modes) ; 16 cas doctest, 632 assertions, dont les 32 couleurs contre la table mesurée de chips (`chips/am40010.h`) ; 9 défauts plantés attrapés par les deux contrôles ; `ga_hdl_sample` 12,7 s (20,5 s sous ASan), sauté sous Wine ; CI locale verte (16 étapes). Non éprouvé : vitesse de la référence (P19) ; équivalence du verrou vidéo sur S3 ou S4 (supposée).
+3.2 ⬜ [P13] CRTC minimal, type 1 — comptage standard sur front de CCLK : R0-R9, R12/R13, HSYNC, VSYNC, DISPEN, MA/RA ; écriture prise selon la position de l'E/S (Compendium) ; doctest ; les autres types en E9
+3.3 ⬜ [P14] Carte de référence — `libs/machine` : 64 Ko de RAM, sans ROM, décodage des ports du gate array et du CRTC, Z80 couplé par READY, INT par R52 ; `Cpu::step<Board>` instancié dans `machine` ; `check_core` sur `chips` et `machine`
+3.4 ⬜ [P15] Oracle des durées — durées du chap. 26 du Compendium (chaque instruction, en µs) et µs d'accès des chap. 4.4 et 8 produites par la carte de référence, sans constante écrite à la main ; table citée par page
+3.5 ⬜ [P16] Quatre programmes synthétiques — bordure changée toutes les 3 µs, R6 = 0, boucle HALT sur interruption, LDIR en mémoire vidéo ; sources et binaires dans le dépôt, assemblés par rasm (réassemblage identique vérifié en local)
+3.6 ⬜ [P17] Modèle rapide — domaine vidéo par µs et par segment, rattrapage exact au tick de l'accès, liste des échéances, HALT porté au tick de l'INT ; tables tirées de la référence (attente selon la phase, verrou, pixel de bascule), recalculées par un test ; rendu 16 pixels par µs, sauté pour une image non dessinée
+3.7 ⬜ [P18] Équivalence des deux modèles — harnais `testkit` : écritures tirées au hasard (graine notée) à des ticks quelconques, comparaison à chaque µs de l'état, de la ligne de pixels, des fronts d'INT et de READY ; quelques milliers de graines en `fast`, des millions en `full` ; les quatre programmes en plus
+3.8 ⬜ [P19] Banc de vitesse — `devtools/emucpc-bench` sur les quatre programmes : ticks/s du modèle rapide (avec et sans rendu) et de la référence, `bench/history.csv`, seuil ≥ 800 M ticks/s sans rendu sur le i7-6700HQ ; `-O2` ou `-O3`, LTO tranchés par la mesure ; perte de plus de 10 % signalée par la CI locale seulement (vitesse instable sur GitHub) ; sous le seuil, les moyens sont revus avant E5
 
 ## Étape 4 — Banc de la vraie machine  [E4]
 

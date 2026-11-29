@@ -18,8 +18,9 @@
 # everywhere, after a "#!" line if there is one, followed by an empty line.
 # The header below is its only definition.
 #
-# Files: C and C++ (*.c *.cpp *.h *.hpp, comment "//"), CMake (CMakeLists.txt,
-# *.cmake), shell (*.sh), Python (*.py), YAML (*.yml *.yaml) (comment "#"),
+# Files: C and C++ (*.c *.cpp *.h *.hpp) and Verilog (*.v, test benches)
+# (comment "//"), CMake (CMakeLists.txt, *.cmake), shell (*.sh), Python
+# (*.py), YAML (*.yml *.yaml) (comment "#"),
 # Markdown (*.md, the bare lines inside one HTML comment, "<!--" and "-->"
 # on lines of their own, so that the rendered page does not show it);
 # never third_party/. In a Git work tree, the tracked and the untracked but
@@ -82,7 +83,7 @@ render() {
 
 comment_of() {
     case $1 in
-    *.c | *.cpp | *.h | *.hpp) echo '//' ;;
+    *.c | *.cpp | *.h | *.hpp | *.v) echo '//' ;;
     *.md) echo md ;;
     *) echo '#' ;;
     esac
@@ -99,7 +100,7 @@ list_files() {
 is_ours() {
     [[ $1 != third_party/* ]] || return 1
     case $1 in
-    *.c | *.cpp | *.h | *.hpp | *.cmake | *.sh | *.py | *.yml | *.yaml | *.md | CMakeLists.txt | */CMakeLists.txt) return 0 ;;
+    *.c | *.cpp | *.h | *.hpp | *.v | *.cmake | *.sh | *.py | *.yml | *.yaml | *.md | CMakeLists.txt | */CMakeLists.txt) return 0 ;;
     *) return 1 ;;
     esac
 }
