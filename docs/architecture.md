@@ -108,8 +108,8 @@ follows.
 
 **Toolchain** [observed on my workstation, 2026-11-20]: gcc 13.3 under
 Linux (Linux Mint 22.3, based on Ubuntu 24.04), MinGW-w64 GCC 13, CMake
-3.28, clang-tidy 18. The MinGW of my workstation exists in a `-win32`
-(default) and a `-posix` threading variant: the `-posix` variant is chosen
+3.28, clang 18 and clang-tidy 18. The MinGW of my workstation exists in a
+`-win32` (default) and a `-posix` threading variant: the `-posix` variant is chosen
 so that `std::thread` and `std::mutex` behave as under Linux [deduced],
 with `libwinpthread` and the C++ library linked statically, so that the
 executable imports only `KERNEL32.dll` and `msvcrt.dll` [observed,
@@ -129,6 +129,12 @@ executable imports only `KERNEL32.dll` and `msvcrt.dll` [observed,
   `operator[]` of `std::vector`, `std::array` and `std::span`; our memory
   accessors (arena, pages) check their indices with `assert` in the same
   builds. None of this in the release build (P1).
+- A second Linux build with clang 18 and libstdc++, on the fast tests and
+  the core checks: clang generates different code (for instance the
+  terminate handler of a `noexcept` function that calls something that may
+  throw references `__cxa_begin_catch`, which the core check forbids, where
+  gcc references nothing) [observed, 2026-11-25 and 2026-11-28]. clang-tidy
+  reads the compile commands of this build.
 - clang-tidy on the core and the session: `bugprone-*`, `performance-*`,
   `cppcoreguidelines-owning-memory`, `cppcoreguidelines-no-malloc`,
   `cppcoreguidelines-avoid-non-const-global-variables` (no mutable global

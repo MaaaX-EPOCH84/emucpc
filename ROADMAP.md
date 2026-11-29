@@ -25,12 +25,12 @@ l'arrivée sur l'étape. Le plan de l'archive (EmuCPC sur CPCEC) est dans
 
 Statut : ⬜ à faire · 🔶 en cours · ✅ fait · ❌ annulé
 
-Curseur : P10
+Curseur : P11
 
 | # | id | Étape | Contenu | État |
 |---|---|---|---|---|
 | 1 | E1 | Squelette et Z80 | Dépôt public, CMake, CI, Z80 exact contre SingleStepTests | ✅ |
-| 2 | E2 | Z80 au tick | Cycles machine au 1/16 µs, z80test, SSM, variantes NEC et ST | 🔶 |
+| 2 | E2 | Z80 au tick | Cycles machine au 1/16 µs, z80test, SSM, variantes NEC et ST | ✅ |
 | 3 | E3 | Phases et vitesse | Gate array 40010 de référence, modèle rapide, banc ≥ 800 M ticks/s | ⬜ |
 | 4 | E4 | Banc de la vraie machine | M4, identification, cartouche système, capture RVB, Hantek (dès la M4) | ⬜ |
 | 5 | E5 | Machine 6128 et lot | Mémoire, ROM, PPI, clavier, CRTC, rendu, langage, BASIC | ⬜ |
@@ -94,7 +94,10 @@ Curseur : P10
     - Fait le 2026-11-28. Décidé (MaaaX, 2026-11-28, questions posées une par une) : documentation pour les développeurs en anglais seul, documentation pour les utilisateurs traduite (français, espagnol, allemand, italien) par le point qui la touche ; Compendium cité par page de l'édition française, sans reprendre le résumé privé ; lectures remplacées par la source amont (dépôt, fichier, fonction, commit) ; documents écrits comme par MaaaX, marque `*(decision, MaaaX, AAAA-MM-JJ)*`, date ISO, ni citations ni mention d'assistant ou de session ; mesures gardées à son nom sans le projet de la démo, numéros de série gardés, ni achats ni prix ni vendeurs ; adresses publiques vérifiées page ouverte ; en-tête du projet aussi sur les `.md` (commentaire HTML) ; README avec « Why EmuCPC? » (Roudoudou, plusieurs IA) et quatre traductions. Fichiers renommés `docs/architecture.md` et `docs/emulator_sources.md` ; originaux français rangés dans `docs/lectures/` (privé). Relecture par MaaaX en anglais, morceau par morceau, qui a ajouté en cours de route : interface en trois réglages (mode, habillage, écran), tracker éditeur avec mode lecture, visionneuses graphiques et musicale, idées d'ImHex pour l'éditeur hexadécimal, cartes son d'extension (M14), processeur du poste (i7-6700HQ), langues (F19).
     - Écarté : version française préalable (envisagée puis retirée par MaaaX) ; traduction de la documentation pour les développeurs ; publication des lectures ; citer les pages de l'édition anglaise (décalage d'une page au plus, mesuré, dit dans la table des sigles) ; adresses non ouvertes (cpctech cité par l'Internet Archive, CPCWiki par `oldwiki.cpcwiki.eu`).
     - Atteste : aucun sigle privé, chemin du poste, « démo », « assistant », adresse électronique ni mot français dans `docs/architecture.md` (2 4xx lignes) et `docs/emulator_sources.md` (recherches relancées après assemblage) ; « MaaaX » seulement dans les marques et le nom du dépôt ; tableaux réguliers (contrôle par script) ; en-tête rendu invisible (Python-Markdown) ; `ci/check_headers.sh` étendu aux `.md`, trois cas ajoutés à `tests/ci/check_headers_test.sh` ; CI locale verte (29 s) avant les dernières retouches de texte.
-2.7 ⬜ [P11] Outillage de CI — construction clang dans `ci/run.sh` (elle a trouvé `__cxa_begin_catch` dans le cœur au P4) ; clé de cache de SingleStepTests par système (`runner.os`) dans le workflow
+2.7 ✅ [P11] Outillage de CI — construction clang dans `ci/run.sh` (elle a trouvé `__cxa_begin_catch` dans le cœur au P4) ; clé de cache de SingleStepTests par système (`runner.os`) dans le workflow
+    - Fait le 2026-11-28 et le 2026-11-29. Décidé (MaaaX, questions posées une par une) : clé de cache inchangée (mesuré : les quatre tâches du workflow n° 46192660871 relisent le cache sous la clé commune, GitHub y garde une entrée par format d'archive ; le retéléchargement vu au P4 était la première exécution) ; entrée orpheline `ssts-ebe1875…` de l'ancienne clé supprimée (`gh cache delete`, relu par `gh cache list`) ; construction clang avec libstdc++ seule : préréglage `ci-clang` (`clang++-18`, Release, `build-ci/clang`, tests `fast`, `check_core` compris), étapes `clang-configure`, `clang-build`, `clang-test` dans `ci/run.sh` ; clang-tidy lit les commandes de compilation de clang ; `std::__throw_*` gardés admis dans le cœur par `check_core` (choix du P2 : `std::vector` dans le cœur). README et traductions, `docs/architecture.md` § 0.1 mis à jour.
+    - Écarté : `runner.os` dans la clé (aucun gain mesuré) ; libc++ en local, seule ou en plus (paquets à installer, écarts de bibliothèque laissés aux machines macOS de GitHub) ; interdire les `std::__throw_*` dans `libs/z80` seul ou dans tout le cœur (contraire au § 3 de l'architecture pour le second).
+    - Atteste : clang 18.1.3, 16 tests verts, 27 s à froid ; clang-tidy sans remarque, même durée sur les deux bases (22-26 s) ; CI locale verte, 16 étapes, 150 s après reconstruction, 47-64 s sans changement ; défaut planté (appel opaque par pointeur `volatile` dans une fonction `noexcept` de `libs/z80`) : `__cxa_begin_catch` sous clang, rien sous GCC, hook `pre-commit` en échec à `clang-test` sur `check_core` avec `linux-test` vert.
 
 ## Étape 3 — Phases et vitesse  [E3]
 

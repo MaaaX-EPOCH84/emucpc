@@ -51,10 +51,19 @@
     },
     {
       "name": "ci-linux",
-      "displayName": "Local CI: Linux, release, compile commands for clang-tidy",
+      "displayName": "Local CI: Linux, release",
       "inherits": "linux-release",
-      "binaryDir": "${sourceDir}/build-ci/linux",
-      "cacheVariables": { "CMAKE_EXPORT_COMPILE_COMMANDS": "ON" }
+      "binaryDir": "${sourceDir}/build-ci/linux"
+    },
+    {
+      "name": "ci-clang",
+      "displayName": "Local CI: Linux, release, clang 18 and libstdc++, compile commands for clang-tidy",
+      "inherits": "linux-release",
+      "binaryDir": "${sourceDir}/build-ci/clang",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang++-18",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
     },
     {
       "name": "ci-san",
@@ -76,6 +85,7 @@
     { "name": "windows-mingw", "configurePreset": "windows-mingw" },
     { "name": "macos", "configurePreset": "macos" },
     { "name": "ci-linux", "configurePreset": "ci-linux" },
+    { "name": "ci-clang", "configurePreset": "ci-clang" },
     { "name": "ci-san", "configurePreset": "ci-san" },
     { "name": "ci-windows", "configurePreset": "ci-windows" }
   ],
@@ -94,6 +104,12 @@
       "name": "ci-linux",
       "inherits": "base",
       "configurePreset": "ci-linux",
+      "filter": { "include": { "label": "fast" } }
+    },
+    {
+      "name": "ci-clang",
+      "inherits": "base",
+      "configurePreset": "ci-clang",
       "filter": { "include": { "label": "fast" } }
     },
     {

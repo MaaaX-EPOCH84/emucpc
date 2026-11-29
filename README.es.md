@@ -78,9 +78,10 @@ Otros presets: `linux-debug`, `linux-san` (AddressSanitizer y
 UndefinedBehaviorSanitizer), `macos`.
 
 Integración continua local, en sus propios árboles bajo `build-ci/`:
-compilación y pruebas en Linux, clang-tidy, compilación con sanitizers,
-compilación de Windows probada con Wine, mismos bytes en Linux y en
-Windows, comprobaciones del núcleo y de las copias de terceros.
+compilación y pruebas en Linux, compilación y pruebas con clang,
+clang-tidy, compilación con sanitizers, compilación de Windows probada con
+Wine, mismos bytes en Linux y en Windows, comprobaciones del núcleo y de
+las copias de terceros.
 `ci/install-hook.sh` la convierte en un hook `pre-commit` de Git.
 
 ```sh

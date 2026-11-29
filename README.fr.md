@@ -78,9 +78,10 @@ Autres préréglages : `linux-debug`, `linux-san` (AddressSanitizer et
 UndefinedBehaviorSanitizer), `macos`.
 
 Intégration continue locale, dans ses propres arbres sous `build-ci/` :
-construction et tests sous Linux, clang-tidy, construction avec
-sanitizers, construction Windows essayée sous Wine, mêmes octets sous Linux
-et sous Windows, contrôles du cœur et des copies tierces.
+construction et tests sous Linux, construction et tests avec clang,
+clang-tidy, construction avec sanitizers, construction Windows essayée sous
+Wine, mêmes octets sous Linux et sous Windows, contrôles du cœur et des
+copies tierces.
 `ci/install-hook.sh` en fait un hook Git `pre-commit`.
 
 ```sh

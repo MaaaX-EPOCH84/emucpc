@@ -16,8 +16,10 @@
 
 # Local continuous integration. In order: third-party copies, Linux build
 # and tests (ci/check_core.sh and the checks of the CI scripts among them),
-# clang-tidy, ASan + UBSan build and fast tests, Windows build (MinGW) and
-# tests under Wine, same bytes under Linux and Windows.
+# clang build and tests (clang 18 with libstdc++: the code it generates
+# differs from gcc's, e.g. for noexcept functions, and ci/check_core.sh runs
+# on it too), clang-tidy, ASan + UBSan build and fast tests, Windows build
+# (MinGW) and tests under Wine, same bytes under Linux and Windows.
 #
 # Usage: ci/run.sh
 #
@@ -26,8 +28,8 @@
 # step and exits with the status of the first failing step. Called by the
 # Git pre-commit hook (ci/install-hook.sh); tests the working tree.
 #
-# Requires: cmake, gcc, x86_64-w64-mingw32-g++-posix, wine, clang-tidy and
-# run-clang-tidy, nm, curl (first run, ci/deps.sh).
+# Requires: cmake, gcc, clang++-18, x86_64-w64-mingw32-g++-posix, wine,
+# clang-tidy and run-clang-tidy, nm, curl (first run, ci/deps.sh).
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -52,9 +54,10 @@ step() {
     fi
 }
 
-# clang-tidy on our code only, from the compile commands of the Linux build.
+# clang-tidy on our code only, from the compile commands of the clang build
+# (the options clang really receives).
 tidy() {
-    run-clang-tidy -quiet -j "$jobs" -p "$ci/linux" "^$root/(apps|libs|devtools)/"
+    run-clang-tidy -quiet -j "$jobs" -p "$ci/clang" "^$root/(apps|libs|devtools)/"
 }
 
 step third-party ci/check_third_party.sh
@@ -62,6 +65,9 @@ step deps ci/deps.sh
 step linux-configure cmake --preset ci-linux
 step linux-build cmake --build --preset ci-linux -j "$jobs"
 step linux-test ctest --preset ci-linux -j "$jobs"
+step clang-configure cmake --preset ci-clang
+step clang-build cmake --build --preset ci-clang -j "$jobs"
+step clang-test ctest --preset ci-clang -j "$jobs"
 step clang-tidy tidy
 step san-configure cmake --preset ci-san
 step san-build cmake --build --preset ci-san -j "$jobs"
