@@ -143,6 +143,16 @@ public:
     // One tick: see the top of this file.
     Outputs step(const Inputs& in) noexcept;
 
+    // Levels the sequencer alone sets for the tick about to be stepped, from
+    // the state S held now; step() returns the same. The board reads them
+    // before step() to drive what the gate array itself reads in that tick:
+    // CCLK clocks the CRTC and selects the RAM address bit 0, CPU_N the RAM
+    // address multiplexer, 244EN the buffer that puts the Z80 data bus on
+    // the RAM data bus.
+    [[nodiscard]] bool cclk_level() const noexcept;
+    [[nodiscard]] bool cpu_n_level() const noexcept;
+    [[nodiscard]] bool e244_n_level(bool iorq_n) const noexcept;
+
     // Pen to colour registers (hardware colour numbers, 5 bits), border,
     // selected pen, mode and ROM enables as written by the Z80.
     std::array<std::uint8_t, 16> ink{};

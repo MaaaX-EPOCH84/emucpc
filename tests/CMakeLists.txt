@@ -33,6 +33,11 @@ target_link_libraries(emucpc_test_chips PRIVATE emucpc::settings emucpc::chips e
 add_test(NAME chips COMMAND emucpc_test_chips)
 set_tests_properties(chips PROPERTIES LABELS fast)
 
+add_executable(emucpc_test_machine machine_test.cpp)
+target_link_libraries(emucpc_test_machine PRIVATE emucpc::settings emucpc::machine emucpc::doctest)
+add_test(NAME machine COMMAND emucpc_test_machine)
+set_tests_properties(machine PROPERTIES LABELS fast)
+
 add_test(NAME emucpc_version COMMAND emucpc --version)
 set_tests_properties(emucpc_version PROPERTIES
     LABELS fast PASS_REGULAR_EXPRESSION "^EmuCPC [^\r\n]+\n$")

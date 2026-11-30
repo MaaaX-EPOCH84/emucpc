@@ -762,6 +762,37 @@ next frame and while R6 = 0 [Compendium p. 189-190]. Left for M7:
 interlace, cursor, light pen, register reads, R.F.D. and the other
 exceptions of type 1, the sub-microsecond edges of HSYNC.
 
+**The reference board as written** (`emucpc::machine::ReferenceBoard`,
+`libs/machine`): the Z80, the reference gate array, the reference CRTC
+and 64 KB of RAM, wired as on the CPC 6128 schematic [read, CPC 6128
+service manual, CPU circuit diagram], with no ROM and no other chip. The
+gate array and the CRTC are stepped once per tick with the Z80 pins
+rebuilt from its `Cycle` records. RAM: column latched when CAS falls,
+write strobed when CAS and MWE are both low (MWE goes straight to /WE),
+outputs valid from the tick after the fall of CAS to the tick of its rise;
+address multiplexer on CPU_N, video address MA13-12, RA2-0, MA9-0 and
+CCLK as bit 0 [MiSTer `rtl/Amstrad_motherboard.v`]. The gate array reads
+the RAM data bus, onto which the 74LS244 puts the Z80 data bus while
+244EN is low. A bus nobody drives reads FFh: an `IN` with A9 = 0 writes
+FFh to the CRTC, `IN A,(n)` included, although the Compendium has it
+send A [Compendium p. 25]; that disagreement is to be measured on my 6128
+and 464 *(decision, MaaaX, 2026-11-30)*. RESET is held for the first
+4 µs after power-on: without it the gate array gives the Z80 no CAS (its
+latch u708 is set by RESET or by a rise of MREQ) and its clock flip-flop
+is not set [measured on the reference gate array]. When the Z80 samples
+WAIT, the cycle is not known yet: `ready(t)` steps a copy of the gate
+array and the CRTC to the sampling edge with the bus idle, which is exact
+because READY depends on the sequencer only; the real chips are stepped at
+the access, with the cycle and its data, and each answer is checked
+against the real READY *(decision, MaaaX, 2026-11-30)*. Measured on this
+board: the durations of `OUT (C),r`, `OUT (n),A`, `OUTI`, `OUTD`,
+`IN r,(C)`, `INI`, `IND` and `IN A,(n)` are those of the Compendium
+[Compendium p. 24], and the CRTC takes the writes of `OUT (C),r`,
+`OUT (n),A`, `OUTI` and `OUTD` in the µs it gives [Compendium p. 26],
+which checks the rule of the reference CRTC. That measurement was a
+throwaway probe; the timing oracle (§ 5.2) turns the whole table into a
+test.
+
 ### 3.3 The fast model and equivalence
 
 Running the reference 800 million times per second is not sustainable

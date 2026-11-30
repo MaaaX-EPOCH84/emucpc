@@ -112,12 +112,17 @@ struct Reference::Nets {
     bool rom;
 };
 
+bool Reference::cclk_level() const noexcept { return !(bit(s, 2) || bit(s, 5)); }
+
+bool Reference::cpu_n_level() const noexcept { return !(bit(s, 1) && !bit(s, 7)); }
+
+bool Reference::e244_n_level(bool iorq_n) const noexcept { return !(!iorq_n && bit(s, 2) && bit(s, 3)); }
+
 // Combinational levels from the state and the inputs; the four latches
 // built from gates (u816, the acknowledge latch, READY, u712) are updated
 // here, as they follow their inputs without a clock.
 Reference::Nets Reference::nets() noexcept {
     const bool s0 = bit(s, 0);
-    const bool s1 = bit(s, 1);
     const bool s2 = bit(s, 2);
     const bool s3 = bit(s, 3);
     const bool s4 = bit(s, 4);
@@ -126,10 +131,10 @@ Reference::Nets Reference::nets() noexcept {
     const bool s7 = bit(s, 7);
     Nets n{};
     n.hsync_n = !in.hsync;
-    n.cclk = !(s2 || s5);
-    n.cpu_n = !(s1 && !s7);
+    n.cclk = cclk_level();
+    n.cpu_n = cpu_n_level();
     n.mwe_n = !(in.rd_n && s0 && s5);
-    n.e244_n = !(!in.iorq_n && s2 && s3);
+    n.e244_n = e244_n_level(in.iorq_n);
 
     // Line counter after VSYNC: VSYNC_O from its 4th to its 8th HSYNC,
     // blanking until the 28th.
