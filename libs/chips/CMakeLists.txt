@@ -15,4 +15,4 @@
 
 # The chips of the machine, one namespace each, value types with no pointer;
 # a chip never includes another (machine connects them).
-emucpc_core_library(chips src/ga_reference.cpp)
+emucpc_core_library(chips src/ga_reference.cpp src/crtc_reference.cpp)

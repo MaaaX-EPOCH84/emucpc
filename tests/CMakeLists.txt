@@ -28,7 +28,7 @@ target_link_libraries(emucpc_test_z80 PRIVATE emucpc::settings emucpc::z80 emucp
 add_test(NAME z80 COMMAND emucpc_test_z80)
 set_tests_properties(z80 PROPERTIES LABELS fast)
 
-add_executable(emucpc_test_chips ga_test.cpp)
+add_executable(emucpc_test_chips ga_test.cpp crtc_test.cpp)
 target_link_libraries(emucpc_test_chips PRIVATE emucpc::settings emucpc::chips emucpc::doctest)
 add_test(NAME chips COMMAND emucpc_test_chips)
 set_tests_properties(chips PROPERTIES LABELS fast)

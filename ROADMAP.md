@@ -25,7 +25,7 @@ l'arrivée sur l'étape. Le plan de l'archive (EmuCPC sur CPCEC) est dans
 
 Statut : ⬜ à faire · 🔶 en cours · ✅ fait · ❌ annulé
 
-Curseur : P12
+Curseur : P13
 
 | # | id | Étape | Contenu | État |
 |---|---|---|---|---|
@@ -107,7 +107,10 @@ Détaillée le 2026-11-29 (`_plan E3`, validé tel quel par MaaaX). Jalon M2 de 
     - Fait le 2026-11-29. Décidé (MaaaX, questions posées une par une) : référence au niveau des broches, `step(Inputs) → Outputs` une fois par tick, état = bascules du HDL sous nos noms, bascules asynchrones résolues par passes dans le tick ; valeurs datées du § 2.3 laissées à la carte (P14) et au modèle rapide (P17) ; contrôle croisé contre la variante asynchrone du HDL de MiSTer (`syncgen.v`, `casgen.v`) simulée par Icarus Verilog 12, HDL hors du dépôt, tests `local`, code 77 sans HDL ni simulateur (et en compilation croisée). Livré : `libs/chips` (`ga::Reference`), `tests/ga_test.cpp`, `devtools/emucpc-ga-hdl` (`main.cpp`, `ga40010_tb.v`), `ci/check_headers.sh` étendu aux `.v`, README et traductions, `docs/architecture.md` § 2.1 et § 3.2.
     - Écarté : référence nourrie de valeurs datées ; Verilator (par cycles, variante `ifdef VERILATOR`) ; pas de simulation du HDL ; stimulus à calage aléatoire du Z80, à fronts simultanés sur entrées asynchrones, à bus de données changeant en k8 avec IORQ bas, à RESET + M1 + IORQ + RD (aléas sans ordre défini, ou impossibles sur la machine) ; modéliser les états intermédiaires de S que le HDL laisse voir à READY et au verrou CAS lors d'un saut de `u204`.
     - Atteste : 8 graines × 2 000 000 ticks identiques au HDL (broches, compteurs `hcnt`/`intcnt`/`hdelay`, mode décodé, octet vidéo, registre à décalage, couleur), couverture relevée (INT, acquittements, VSYNC_O, CAS du Z80, quatre modes) ; 16 cas doctest, 632 assertions, dont les 32 couleurs contre la table mesurée de chips (`chips/am40010.h`) ; 9 défauts plantés attrapés par les deux contrôles ; `ga_hdl_sample` 12,7 s (20,5 s sous ASan), sauté sous Wine ; CI locale verte (16 étapes). Non éprouvé : vitesse de la référence (P19) ; équivalence du verrou vidéo sur S3 ou S4 (supposée).
-3.2 ⬜ [P13] CRTC minimal, type 1 — comptage standard sur front de CCLK : R0-R9, R12/R13, HSYNC, VSYNC, DISPEN, MA/RA ; écriture prise selon la position de l'E/S (Compendium) ; doctest ; les autres types en E9
+3.2 ✅ [P13] CRTC minimal, type 1 — comptage standard sur front de CCLK : R0-R9, R12/R13, HSYNC, VSYNC, DISPEN, MA/RA ; écriture prise selon la position de l'E/S (Compendium) ; doctest ; les autres types en E9
+    - Fait le 2026-11-30. Décidé (MaaaX, questions posées une par une) : référence au niveau des broches comme `ga::Reference`, `step(Inputs) → Outputs` par tick (CCLK, E = NAND(/IORD, /IOWR), /CS = A14, RS = A8, R/W = A9, bus, RESET → MA, RA, HSYNC, VSYNC, DISPEN, CURSOR) ; registres transparents tant que E est haut, relus par le comptage au front montant de CCLK (k14), pas au front descendant (k3). Livré : `libs/chips` (`crtc::Reference`, type 1, comptage standard), `tests/crtc_test.cpp`, `docs/architecture.md` § 3.2 ; pages du Compendium dans l'édition française.
+    - Écarté : pas par front de CCLK avec écritures datées (`CrtcOut` du § 2.3 laissé au modèle rapide, P17) ; écriture au front descendant de E, et IORQ lu au front descendant de CCLK (les deux mettent `OUT (C),r` en 4e µs, contre la 3e du Compendium p. 26). Renvoyés à E9 : entrelacement, curseur, crayon optique, lectures et registre d'état, R.F.D., R6 = 0 sur la dernière rangée, R5 mis à 0 pendant l'ajustement, R3 mis à 0 pendant HSYNC, VMA pendant l'ajustement quand R4 = 0, R0 pris tôt par OUTI, fronts de HSYNC sous la µs, fin « invisible » de HSYNC du type 1 (p. 152) ; liste en tête de `libs/chips/src/crtc_reference.cpp`.
+    - Atteste : 11 cas doctest, 160 204 assertions (trame standard de 19 968 µs, ajustement du tableau p. 82, débordements de C9 et C4, R0 = 0, HSYNC, VSYNC et ses protections, R1, R6, R12/R13 tant que C4 = 0, RESET, tick limite de prise k13/k14 pris, k15 non) ; 13 défauts plantés attrapés, deux contrôles neutres verts ; CI locale verte (16 étapes, 112 s). Non éprouvé : la règle de prise contre le Compendium, à faire sur la carte (P14) dans l'oracle de P15.
 3.3 ⬜ [P14] Carte de référence — `libs/machine` : 64 Ko de RAM, sans ROM, décodage des ports du gate array et du CRTC, Z80 couplé par READY, INT par R52 ; `Cpu::step<Board>` instancié dans `machine` ; `check_core` sur `chips` et `machine`
 3.4 ⬜ [P15] Oracle des durées — durées du chap. 26 du Compendium (chaque instruction, en µs) et µs d'accès des chap. 4.4 et 8 produites par la carte de référence, sans constante écrite à la main ; table citée par page
 3.5 ⬜ [P16] Quatre programmes synthétiques — bordure changée toutes les 3 µs, R6 = 0, boucle HALT sur interruption, LDIR en mémoire vidéo ; sources et binaires dans le dépôt, assemblés par rasm (réassemblage identique vérifié en local)
@@ -126,6 +129,8 @@ Détaillée le 2026-11-29 (`_plan E3`, validé tel quel par MaaaX). Jalon M2 de 
 ## Étape 8 — Supports et pilotage  [E8]
 
 ## Étape 9 — CRTC et gate array complets  [E9]
+
+Non détaillée. À reprendre au `_plan E9`, laissé par P13 (2026-11-30) au CRTC de type 1 de référence (liste aussi en tête de `libs/chips/src/crtc_reference.cpp`) : entrelacement (R8), curseur (broche CURSOR toujours basse), crayon optique, lecture des registres et registre d'état (&BE00, &BF00), R.F.D., R6 = 0 sur la dernière rangée d'une trame, R5 mis à 0 pendant l'ajustement, R3 mis à 0 pendant une HSYNC, rechargement de VMA pendant l'ajustement quand R4 = 0, R0 pris tôt par `OUTI`, fronts de HSYNC sous la µs, fin « invisible » de HSYNC du type 1 quand R2 est déplacé pendant une HSYNC (Compendium p. 152 ; notre sortie reste haute, le gate array ne voit pas de front).
 
 ## Étape 10 — Son  [E10]
 

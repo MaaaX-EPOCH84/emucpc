@@ -736,6 +736,32 @@ Compendium's timing diagrams (when a write is taken depending on the
 position of the I/O, ends of HSYNC shifted by one pixel depending on the
 type [Compendium p. 26, 140, 143-145, 162]).
 
+**The reference CRTC as written** (`emucpc::chips::crtc::Reference`,
+`libs/chips`), a type 1 with its standard counting for now: one call per
+tick, the pins as levels, like the reference gate array. On the CPC, the
+CRTC's E input is NAND(/IORD, /IOWR), high for the whole of an I/O cycle;
+/CS is A14, RS is A8, R/W is A9 [read, CPC 6128 service manual, CPU
+circuit diagram]. The model makes the address and data registers
+transparent while E is high, and the counters read the registers on the
+rising edge of CCLK (start of k14) and act on its falling edge (start of
+k3), when the outputs change. With the phases of the 40010 this gives back
+the µs at which the Compendium takes a write: the 3rd of `OUT (C),r` and
+`OUT (n),A`, the 5th of `OUTI` [Compendium p. 26] [deduced from the cycle
+edges of the Z80, to be checked against the Compendium on the board]. The
+two simpler readings do not: a write taken on the fall of E, or IORQ
+sampled on the fall of CCLK, put `OUT (C),r` in the 4th µs. Rules
+implemented, each with its doctest: equality comparisons only (C9 and C4
+overflow to 31 and 127 [Compendium p. 77, 96]), vertical adjustment with
+its own C5 counter, C4 still counting [Compendium p. 81, 85, 87], R12/R13
+reloaded at each line start while C4 = 0 [Compendium p. 184, 242], VMA'
+taken on C0 = R1 when C9 = R9 [Compendium p. 177-178], HSYNC of R3l µs,
+none when R3l = 0, no restart during an HSYNC [Compendium p. 132, 143,
+148, 152], VSYNC of 16 lines from C4 = R7 at any C0, with its two
+protections [Compendium p. 133, 169, 171], border on C4 = R6 until the
+next frame and while R6 = 0 [Compendium p. 189-190]. Left for M7:
+interlace, cursor, light pen, register reads, R.F.D. and the other
+exceptions of type 1, the sub-microsecond edges of HSYNC.
+
 ### 3.3 The fast model and equivalence
 
 Running the reference 800 million times per second is not sustainable
